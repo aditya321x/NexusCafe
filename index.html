@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nexus Cafe</title>
+<link rel="icon" href="logo.png">
+
+<!-- Tailwind CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- model-viewer -->
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.0.1/model-viewer.min.js"></script>
+
+<style>
+  body {
+    font-family: sans-serif;
+    background: url('https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&w=1470&q=80') no-repeat center center fixed;
+    background-size: cover;
+    min-height: 100vh;
+    color: white;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: -1;
+  }
+  input, select, textarea, option {
+    background-color: #1e1e1e !important;
+    color: white !important;
+    border: 1px solid #444 !important;
+  }
+  ::placeholder { color: #ccc !important; }
+  .tab { flex: 1; padding: 0.45rem; border-radius: 0.9rem; border: 1px solid #e5e7eb; font-size: 0.9rem; text-align:center; cursor:pointer; }
+  .tab.active { background: #2563eb; color: white; border-color: #2563eb; font-weight:600; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:50; padding: 1rem; }
+  .modal-card { background:#1e1e1e; color: white; border-radius: 1rem; width: 100%; max-width: 440px; padding: 0.75rem; }
+  .menu-card:hover { transform: scale(1.02); transition: 0.2s; background: #2a2a2a; }
+  #cart, .meal-builder, .custom-meal-builder { background: rgba(30,30,30,0.9); color: white; transition: background 0.3s; }
+  #toast { transition: opacity 0.25s ease; }
+</style>
+</head>
+<body class="max-w-md mx-auto p-4 font-sans">
+
+<div id="appText">
+
+<div class="flex items-center justify-between mb-3">
+  <h1 class="text-2xl font-bold">Nexus Cafe 🍽</h1>
+  <div class="flex items-center gap-2">
+    <div class="bg-blue-600 text-white px-3 py-1 rounded-xl text-sm">
+      Total: ₹<span id="headerTotal">0</span>
+    </div>
+  </div>
+</div>
+
+<input type="text" id="searchBar" oninput="renderMenu()" placeholder="🔍 Search dishes..." class="w-full p-3 mb-3 rounded-2xl border text-white">
+
+<div class="mb-3">
+  <label class="font-medium mr-2">Diet:</label>
+  <select id="dietFilter" onchange="renderMenu()" class="p-2 rounded-xl text-white">
+    <option value="all">All</option>
+    <option value="veg">Veg</option>
+    <option value="nonveg">Non-Veg</option>
+    <option value="vegan">Vegan</option>
+  </select>
+</div>
+
+<div class="flex gap-2 mb-4">
+  <button id="tab-all" onclick="setCategory('all')" class="tab active">All</button>
+  <button id="tab-veg" onclick="setCategory('veg')" class="tab">Veg</button>
+  <button id="tab-nonveg" onclick="setCategory('nonveg')" class="tab">Non Veg</button>
+  <button id="tab-drink" onclick="setCategory('drink')" class="tab">Drinks</button>
+</div>
+
+<h2 class="font-semibold mb-2">📋 Menu</h2>
+<div id="menu" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-6"></div>
+
+<button onclick="startGroupOrder()" class="mt-3 w-full bg-green-500 text-white p-2 rounded-xl">Start Group Order</button>
+
+<h2 class="font-semibold mb-2 mt-6">🧾 Your Cart <span id="cartCount" class="text-xs text-gray-400 ml-2"></span></h2>
+<div id="cart" class="bg-gray-900 p-4 rounded-2xl shadow text-sm text-white">Cart is empty</div>
+
+<button onclick="confirmOrder()" class="mt-4 w-full bg-yellow-500 text-white p-3 rounded-xl font-semibold shadow">Confirm Order & Pay</button>
+
+<h2 class="font-semibold mt-6 mb-2">🛠 Meal Builder</h2>
+<select id="mealSelect" class="w-full p-3 rounded-2xl border mb-3 text-white">
+  <option value="">Choose your main</option>
+  <option value="Tomato Soup">Tomato Soup</option>
+  <option value="Veg Burger">Veg Burger</option>
+  <option value="Pasta Alfredo">Pasta Alfredo</option>
+  <option value="Mushroom Biryani">Mushroom Biryani</option>
+</select>
+<button onclick="addMeal()" class="w-full bg-blue-600 text-white p-3 rounded-2xl font-semibold shadow">Add Meal Combo</button>
+
+<h2 class="font-semibold mt-6 mb-2">🎨 Custom Meal Builder</h2>
+<div class="bg-gray-900 p-4 rounded-2xl shadow mb-4 text-white">
+  <label class="block mb-1 font-medium">Main Dish</label>
+  <select id="customMain" class="w-full p-2 mb-3 border text-white rounded-xl"></select>
+
+  <label class="block mb-1 font-medium">Side</label>
+  <select id="customSide" class="w-full p-2 mb-3 border text-white rounded-xl"></select>
+
+  <label class="block mb-1 font-medium">Drink</label>
+  <select id="customDrink" class="w-full p-2 mb-3 border text-white rounded-xl"></select>
+
+  <div class="mb-3 font-medium">Total: ₹<span id="customTotal">0</span></div>
+  <button onclick="addCustomMeal()" class="w-full bg-purple-600 text-white p-3 rounded-2xl font-semibold shadow">Add Custom Meal</button>
+</div>
+
+</div>
+
+<div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-black text-white px-4 py-2 rounded-full text-sm shadow-lg opacity-0">Added to cart ✅</div>
+
+<div id="previewModal" class="hidden modal-bg" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <model-viewer id="dishModel" src="" alt="Dish 3D" camera-controls auto-rotate touch-action="pan-y" style="width:100%; height:280px; background:#1e1e1e;" exposure="1"></model-viewer>
+    <p id="dishTitle" class="text-center font-semibold mt-2"></p>
+    <div class="flex gap-2 mt-3">
+      <button id="addFromPreview" class="flex-1 bg-green-600 text-white p-2 rounded-2xl font-semibold">Add to Cart</button>
+      <button onclick="closePreview()" class="flex-1 bg-red-500 text-white p-2 rounded-2xl font-semibold">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="orderModal" class="hidden modal-bg" role="dialog" aria-modal="true">
+  <div class="modal-card text-center">
+    <h2 class="text-xl font-bold mb-2">✅ Order Confirmed!</h2>
+    <p class="mb-2">Total: ₹<span id="orderTotal"></span></p>
+    <img id="qrCode" src="" alt="QR Code" class="mx-auto mb-3 rounded" />
+    <button onclick="closeOrderModal()" class="bg-red-500 text-white p-2 rounded-xl w-full font-semibold">Close</button>
+  </div>
+</div>
+
+<script>
+/* ---------- STATE & DATA ---------- */
+const DEFAULT_MODEL = "https://modelviewer.dev/shared-assets/models/Astronaut.glb";
+const menuItems = [
+  { name: "Tomato Soup", emoji: "🥣", price: 80, category: "veg", diet: "veg", modelUrl: DEFAULT_MODEL },
+  { name: "Veg Burger", emoji: "🍔", price: 120, category: "veg", diet: "veg", modelUrl: DEFAULT_MODEL },
+  { name: "Pasta Alfredo", emoji: "🍝", price: 200, category: "veg", diet: "veg", modelUrl: DEFAULT_MODEL },
+  { name: "Salad", emoji: "🥗", price: 100, category: "veg", diet: "vegan", modelUrl: DEFAULT_MODEL },
+  { name: "Lemonade", emoji: "🥤", price: 60, category: "drink", diet: "vegan", modelUrl: DEFAULT_MODEL },
+  { name: "Chicken Burger", emoji: "🍗", price: 180, category: "nonveg", diet: "nonveg", modelUrl: DEFAULT_MODEL },
+  { name: "Veg Biryani", emoji: "🍲", price: 100, category: "veg", diet: "vegan", modelUrl: DEFAULT_MODEL },
+  { name: "Chicken Biryani", emoji: "🥘", price: 120, category: "nonveg", diet: "nonveg", modelUrl: DEFAULT_MODEL },
+  { name: "Chicken Legpiece", emoji: "🍗", price: 90, category: "nonveg", diet: "nonveg", modelUrl: DEFAULT_MODEL },
+  { name: "Coffee", emoji: "☕", price: 30, category: "drink", diet: "vegan", modelUrl: DEFAULT_MODEL },
+  { name: "Rose Milk", emoji: "🥤", price: 30, category: "drink", diet: "vegan", modelUrl: DEFAULT_MODEL },
+];
+const sides = [{ name: "French Fries", price: 50, category: "veg" }, { name: "Salad", price: 100, category: "veg" }];
+const drinks = menuItems.filter(i => i.category === 'drink');
+let cart = [], selectedCategory='all', previewItem=null;
+
+/* ---------- UTIL & RENDER ---------- */
+function saveCart(){ try{ localStorage.setItem('nexus_cart',JSON.stringify(cart)); }catch(e){} }
+function loadCart(){ try{ const r=localStorage.getItem('nexus_cart'); if(r) cart=JSON.parse(r); }catch(e){cart=[];} }
+
+function renderMenu(){
+  const menuDiv=document.getElementById("menu"); menuDiv.innerHTML="";
+  const search=document.getElementById("searchBar").value.toLowerCase();
+  const diet=document.getElementById("dietFilter").value;
+  const filtered=menuItems.filter(i=>(selectedCategory==='all'||i.category===selectedCategory))
+                          .filter(i=>diet==='all'||i.diet===diet)
+                          .filter(i=>i.name.toLowerCase().includes(search));
+  filtered.forEach(item=>{
+    const card=document.createElement('div');
+    card.className="menu-card bg-gray-900 text-white rounded-2xl p-3 shadow flex flex-col items-center cursor-pointer";
+    card.innerHTML=`<div class="text-4xl">${item.emoji}</div><p class="text-sm font-medium mt-1">${item.name}</p><p class="text-xs text-gray-300">₹${item.price}</p><button class="addBtn mt-2 bg-blue-600 text-white px-3 py-1 rounded-xl text-xs shadow">Add</button>`;
+    card.addEventListener('click',()=>openPreview(item));
+    card.querySelector('.addBtn').addEventListener('click', e=>{ e.stopPropagation(); addToCart(item); });
+    menuDiv.appendChild(card);
+  });
+}
+
+function renderCart(){
+  const c=document.getElementById("cart"); if(!cart.length){ c.innerHTML="Cart is empty"; updateHeaderTotal(); return; }
+  let html="",total=0;
+  cart.forEach((i,idx)=>{ total+=i.price*i.qty; html+=`<div class="flex justify-between items-center mb-2"><span>${i.emoji||''} ${i.name}</span><span class="flex gap-2 items-center"><button onclick="changeQty(${idx},-1)" class="px-2 bg-gray-700 rounded">-</button><span>${i.qty}</span><button onclick="changeQty(${idx},1)" class="px-2 bg-gray-700 rounded">+</button><span>₹${i.price*i.qty}</span><button onclick="removeItem(${idx})" class="text-red-500 text-lg leading-none">❌</button></span></div>`; });
+  html+=`<div class="border-t mt-2 pt-2 font-bold flex justify-between"><span>Total:</span><span>₹${total}</span></div>`;
+  c.innerHTML=html; updateHeaderTotal(); saveCart();
+}
+
+function updateHeaderTotal(){ const total=cart.reduce((s,i)=>s+i.price*i.qty,0); document.getElementById("headerTotal").innerText=total; }
+function addToCart(item){ const e=cart.find(c=>c.name===item.name); if(e)e.qty++; else cart.push({...item,qty:1}); renderCart(); showToast(`${item.name} added`); }
+function changeQty(idx,delta){ if(!cart[idx]) return; cart[idx].qty+=delta; if(cart[idx].qty<=0) cart.splice(idx,1); renderCart(); }
+function removeItem(idx){ cart.splice(idx,1); renderCart(); }
+
+function addMeal(){ const val=document.getElementById("mealSelect").value; if(!val) return alert("Choose a meal!"); cart.push({name:`${val} (combo)`, emoji:"🧑‍🍳", price:199, qty:1}); renderCart(); showToast(`${val} (combo) added`); }
+
+function startGroupOrder(){ const total=cart.reduce((s,i)=>s+i.price*i.qty,0); if(total===0) return alert("Cart empty!"); const f=Number(prompt("Enter number of friends (including you):")); if(!f||f<=0) return alert("Enter a valid number!"); const each=(total/f).toFixed(2); alert(`✅ Group Order!\nTotal: ₹${total}\nEach Pays: ₹${each}`); }
+
+let toastTimer=null;
+function showToast(t="Added to cart ✅"){ const e=document.getElementById("toast"); e.innerText=t; e.classList.remove("hidden"); e.style.opacity='1'; if(toastTimer) clearTimeout(toastTimer); toastTimer=setTimeout(()=>{e.style.opacity='0'; setTimeout(()=>e.classList.add("hidden"),250)},1800); }
+
+function openPreview(item){ previewItem=item; const m=document.getElementById("dishModel"); m.setAttribute('src', item.modelUrl||DEFAULT_MODEL); m.setAttribute('alt', item.name); document.getElementById('dishTitle').innerText=item.name; document.getElementById("previewModal").classList.remove("hidden"); document.getElementById('addFromPreview').onclick=()=>{ addToCart(item); closePreview(); }; }
+function closePreview(){ try{document.getElementById("dishModel").removeAttribute('src');}catch(e){} previewItem=null; document.getElementById("previewModal").classList.add("hidden"); }
+
+function setCategory(cat){ selectedCategory=cat; document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById('tab-'+cat).classList.add('active'); renderMenu(); }
+
+/* ---------- CUSTOM MEALS ---------- */
+function populateCustomMeals(){
+  const main=document.getElementById("customMain"); const side=document.getElementById("customSide"); const drink=document.getElementById("customDrink");
+  menuItems.forEach(m=>{ if(m.category!=="drink") main.innerHTML+=`<option value="${m.name}">${m.name}</option>`; });
+  sides.forEach(s=>{ side.innerHTML+=`<option value="${s.name}">${s.name}</option>`; });
+  drinks.forEach(d=>{ drink.innerHTML+=`<option value="${d.name}">${d.name}</option>`; });
+}
+populateCustomMeals();
+function addCustomMeal(){
+  const main=document.getElementById("customMain").value; const side=document.getElementById("customSide").value; const drink=document.getElementById("customDrink").value;
+  if(!main||!side||!drink) return alert("Select all items!");
+  const price=(menuItems.find(i=>i.name===main)?.price||0)+(sides.find(i=>i.name===side)?.price||0)+(menuItems.find(i=>i.name===drink)?.price||0);
+  cart.push({name:`${main}+${side}+${drink}`, price, qty:1});
+  renderCart(); showToast("Custom meal added");
+}
+
+/* ---------- CONFIRM ORDER ---------- */
+function confirmOrder(){
+  if(cart.length===0) return alert("Cart is empty!");
+  const total=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  document.getElementById("orderTotal").innerText = total;
+  const upiLink = `upi://pay?pa=adityaalex631@okhdfcbank&pn=NexusCafe&tn=OrderPayment&cu=INR&am=${total}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiLink)}`;
+  document.getElementById("qrCode").src = qrUrl;
+  document.getElementById("orderModal").classList.remove("hidden");
+}
+
+function closeOrderModal(){ document.getElementById("orderModal").classList.add("hidden"); }
+
+/* ---------- INIT ---------- */
+loadCart(); renderMenu(); renderCart();
+</script>
+</body>
+</html>
